@@ -1,0 +1,38 @@
+name: Verify fixed signing key
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-signing:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate signing secrets and keystore
+        env:
+          LOCKER_KEYSTORE_BASE64: ${{ secrets.LOCKER_KEYSTORE_BASE64 }}
+          LOCKER_KEYSTORE_PASSWORD: ${{ secrets.LOCKER_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+
+          : "${LOCKER_KEYSTORE_BASE64:?Missing repository secret LOCKER_KEYSTORE_BASE64}"
+          : "${LOCKER_KEYSTORE_PASSWORD:?Missing repository secret LOCKER_KEYSTORE_PASSWORD}"
+
+          KEYSTORE="$RUNNER_TEMP/offline-app-locker.p12"
+          INFO="$RUNNER_TEMP/keystore-info.txt"
+
+          printf '%s' "$LOCKER_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
+          chmod 600 "$KEYSTORE"
+
+          keytool -list -v \
+            -keystore "$KEYSTORE" \
+            -storetype PKCS12 \
+            -storepass "$LOCKER_KEYSTORE_PASSWORD" \
+            -alias offlineapplocker > "$INFO"
+
+          grep -q 'Entry type: PrivateKeyEntry' "$INFO"
+          rm -f "$KEYSTORE" "$INFO"
+
+          echo "SUCCESS: both GitHub secrets are present; the keystore password is correct; alias offlineapplocker contains a private signing key."
