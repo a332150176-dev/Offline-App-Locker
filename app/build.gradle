@@ -1,0 +1,47 @@
+plugins {
+    id "com.android.application"
+}
+
+def signingStorePath = System.getenv("LOCKER_SIGNING_STORE_FILE")
+def signingStorePassword = System.getenv("LOCKER_KEYSTORE_PASSWORD")
+
+android {
+    namespace "com.offlineapplocker.app"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.offlineapplocker.app"
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName "0.1.0"
+    }
+
+    signingConfigs {
+        release {
+            if (signingStorePath != null && signingStorePassword != null) {
+                storeFile file(signingStorePath)
+                storePassword signingStorePassword
+                keyAlias "offlineapplocker"
+                keyPassword signingStorePassword
+                storeType "PKCS12"
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+        }
+        release {
+            minifyEnabled false
+            if (signingStorePath != null && signingStorePassword != null) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
