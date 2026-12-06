@@ -10,7 +10,7 @@ public class AppLockAccessibilityService extends AccessibilityService {
     private long lastLaunchTime;
 
     @Override
-    protected void onServiceConnected() {
+    public void onServiceConnected() {
         super.onServiceConnected();
 
         // Re-apply the declared event configuration whenever Android reconnects the service.
