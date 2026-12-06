@@ -24,6 +24,7 @@ final class AppSettings {
     private static final String KEY_SALT = "pin_salt";
     private static final String KEY_HASH = "pin_hash";
     private static final String KEY_UNLOCK_UNTIL = "unlock_until";
+    private static final String KEY_SERVICE_CONNECTED_AT = "service_connected_at";
     private static final int PIN_ITERATIONS = 120_000;
     private static final int PIN_BITS = 256;
 
@@ -88,6 +89,14 @@ final class AppSettings {
             return false;
         }
         return getBlockedPackages(context).contains(packageName) && isWithinSchedule(context);
+    }
+
+    static void recordServiceConnected(Context context) {
+        prefs(context).edit().putLong(KEY_SERVICE_CONNECTED_AT, System.currentTimeMillis()).apply();
+    }
+
+    static long getServiceConnectedAt(Context context) {
+        return prefs(context).getLong(KEY_SERVICE_CONNECTED_AT, 0L);
     }
 
     static void grantTemporaryUnlock(Context context, int minutes) {
