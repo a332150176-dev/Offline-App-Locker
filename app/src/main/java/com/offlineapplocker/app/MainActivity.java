@@ -9,6 +9,7 @@ import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.text.InputType;
 import android.view.Gravity;
@@ -21,6 +22,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -28,6 +30,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.Date;
 
 public class MainActivity extends Activity {
     private final Set<String> selectedPackages = new HashSet<>();
@@ -77,9 +80,55 @@ public class MainActivity extends Activity {
         content.addView(heading);
     }
 
+    private boolean isLockServiceEnabled() {
+        AccessibilityManager manager =
+                (AccessibilityManager) getSystemService(ACCESSIBILITY_SERVICE);
+        if (manager == null) return false;
+
+        List<AccessibilityServiceInfo> enabled =
+                manager.getEnabledAccessibilityServiceList(
+                        AccessibilityServiceInfo.FEEDBACK_ALL_MASK);
+
+        for (AccessibilityServiceInfo info : enabled) {
+            if (info.getResolveInfo() == null || info.getResolveInfo().serviceInfo == null) {
+                continue;
+            }
+            String servicePackage = info.getResolveInfo().serviceInfo.packageName;
+            String serviceName = info.getResolveInfo().serviceInfo.name;
+            if (getPackageName().equals(servicePackage)
+                    && AppLockAccessibilityService.class.getName().equals(serviceName)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Refresh the dashboard when returning from Android Accessibility settings.
+        if (AppSettings.isArmed(this)) {
+            showDashboard();
+        }
+    }
+
     private void showDashboard() {
         beginPage("משמעת דיגיטלית");
         addText("ההגדרות שמורות במכשיר ופועלות ללא חיבור לאינטרנט.");
+
+        boolean serviceEnabled = isLockServiceEnabled();
+        long connectedAt = AppSettings.getServiceConnectedAt(this);
+        long estimatedBootTime = System.currentTimeMillis() - SystemClock.elapsedRealtime();
+
+        if (!serviceEnabled) {
+            addText("מצב שירות הנעילה: כבוי בהגדרות Android.");
+        } else if (connectedAt < estimatedBootTime) {
+            addText("מצב שירות הנעילה: מסומן כמופעל, אך לא נרשם חיבור מחדש מאז הדלקת המכשיר. נסה לכבות ולהפעיל את השירות בהגדרות הנגישות.");
+        } else {
+            String lastConnected = new SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.ROOT)
+                    .format(new Date(connectedAt));
+            addText("מצב שירות הנעילה: התחבר לאחרונה בהדלקה זו. זמן חיבור: " + lastConnected);
+        }
         addText("שעות הנעילה: " + formatTime(AppSettings.getStartMinutes(this))
                 + " עד " + formatTime(AppSettings.getEndMinutes(this)));
         addText("אפליקציות שנבחרו לנעילה: " + AppSettings.getBlockedPackages(this).size());
